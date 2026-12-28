@@ -2,7 +2,7 @@
 
 Two interactive dashboards from a last-mile delivery business, rebuilt with generated data so they can be shared in public.
 
-- Overview: https://YOUR-USERNAME.github.io/last-mile-dashboards/
+- Overview: https://imtiaz707.github.io/last-mile-dashboards/
 - Sales dashboard: https://YOUR-USERNAME.github.io/last-mile-dashboards/sales/
 - Operations dashboard: https://YOUR-USERNAME.github.io/last-mile-dashboards/ops/
 
