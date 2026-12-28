@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operations dashboard demo: last-mile delivery, sample data</title>
+<meta name="description" content="How hub leads at a last-mile delivery business use one dashboard to see delivery speed, backlog and pickups for their own hubs, and get a list of parcels to fix first. All data is generated sample data.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Operations dashboard demo (sample data)">
+<meta property="og:description" content="Every hub's day on one screen, plus the list of parcels to fix first. Interactive demo with generated data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("demo-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(e){}</script>
+<style>
+/* Shared look for the demo dashboards. Light + dark, chosen (not flipped). */
+:root {
+  color-scheme: light;
+  --page: #eef1f5;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --ink: #142033;
+  --ink-2: #566173;
+  --hair: #dfe4eb;
+  --axis: #c4cad3;
+  --grid: #e9edf2;
+  --focus: #1b64be;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --o1: #0f4a96; --o2: #2370cd; --o3: #519ced; --o4: #84b9f3;
+  --o1-ink: #ffffff; --o2-ink: #ffffff; --o3-ink: #0b0b0b; --o4-ink: #0b0b0b;
+  --up: #1757ac; --down: #dc3c3d;
+  --good: #0aac23; --warn: #fbb315; --bad: #dc3c3d;
+  --good-ink: #006c10; --bad-ink: #b42324; --warn-ink: #8a5a00;
+  --chip-good: #e3f5e6; --chip-warn: #fff3d6; --chip-bad: #fde4e4;
+  --sales: #5b3fd6; --ops: #0b7a75;
+  --line: var(--sales);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0e131b;
+  --surface: #161c26;
+  --surface-2: #1c2330;
+  --ink: #e8ecf2;
+  --ink-2: #9aa4b4;
+  --hair: #283140;
+  --axis: #47505e;
+  --grid: #222a37;
+  --focus: #84b9f3;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  --o1: #9dc8f7; --o2: #519ced; --o3: #2370cd; --o4: #1757ac;
+  --o1-ink: #0b0b0b; --o2-ink: #0b0b0b; --o3-ink: #ffffff; --o4-ink: #ffffff;
+  --up: #519ced; --down: #eb6263;
+  --good-ink: #53c556; --bad-ink: #f08a8a; --warn-ink: #f5c451;
+  --chip-good: #183a22; --chip-warn: #3a3014; --chip-bad: #3d1d22;
+  --sales: #9887ef; --ops: #2bb3a3;
+}
+body.ops { --line: var(--ops); }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: "Overpass", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+a { color: inherit; }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+.num, table, .axis text { font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-2); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* top bar */
+.topbar { border-bottom: 1px solid var(--hair); background: var(--surface); position: sticky; top: 0; z-index: 20; }
+.topbar .wrap { display: flex; align-items: center; gap: 20px; height: 56px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; text-decoration: none; letter-spacing: -0.01em; }
+.brand svg { flex: none; }
+.nav { display: flex; gap: 4px; margin-left: 8px; }
+.nav a { text-decoration: none; padding: 6px 12px; border-radius: 6px; color: var(--ink-2); font-weight: 600; }
+.nav a:hover { color: var(--ink); background: var(--surface-2); }
+.nav a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--line); border-radius: 6px 6px 0 0; }
+.topbar .spacer { flex: 1; }
+.sample-pill { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px dashed var(--ink-2); color: var(--ink-2); white-space: nowrap; }
+.theme-btn { border: 1px solid var(--hair); background: var(--surface); border-radius: 8px; height: 34px; padding: 0 12px; cursor: pointer; font-weight: 600; }
+.theme-btn:hover { background: var(--surface-2); }
+
+/* hero */
+.hero { padding: 48px 0 28px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 48px; align-items: end; }
+.hero h1 { font-size: clamp(32px, 4.2vw, 52px); line-height: 1.05; letter-spacing: -0.025em; font-weight: 800; margin: 0 0 16px; max-width: 18ch; }
+.hero p.lede { font-size: 18px; color: var(--ink-2); margin: 0; max-width: 60ch; }
+.facts { border-left: 3px solid var(--line); padding: 4px 0 4px 20px; display: grid; gap: 12px; margin: 0; }
+.facts div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+.facts dt { color: var(--ink-2); font-weight: 600; }
+.facts dd { margin: 0; }
+
+/* route map (how it works) */
+.route { background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; padding: 28px 28px 24px; margin: 12px 0 40px; }
+.route h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.01em; }
+.route > p { margin: 0 0 20px; color: var(--ink-2); max-width: 70ch; }
+.route-track { position: relative; overflow-x: auto; padding-bottom: 4px; }
+.route-svg { display: block; min-width: 880px; width: 100%; height: 120px; }
+.route-svg .rail { stroke: var(--line); stroke-width: 8; stroke-linecap: round; fill: none; }
+.route-svg .stop { fill: var(--surface); stroke: var(--ink); stroke-width: 4; cursor: pointer; }
+.route-svg .stop.on { fill: var(--line); stroke: var(--ink); }
+.route-svg .stop-hit { fill: transparent; cursor: pointer; }
+.route-svg .stop-num { font-size: 12px; font-weight: 800; fill: var(--ink-2); text-anchor: middle; }
+.route-svg .stop-name { font-size: 14px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+.route-svg .parcel { fill: var(--ink); }
+.route-detail { display: grid; grid-template-columns: 1fr minmax(0, 2fr); gap: 24px; border-top: 1px solid var(--hair); margin-top: 12px; padding-top: 18px; min-height: 92px; }
+.route-detail h3 { margin: 0; font-size: 18px; }
+.route-detail p { margin: 0; color: var(--ink-2); }
+.route-detail .who { margin-top: 6px; font-size: 14px; }
+.route-steps { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.route-steps button { border: 1px solid var(--hair); background: var(--surface); border-radius: 999px; padding: 4px 12px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.route-steps button[aria-pressed="true"] { border-color: var(--line); color: var(--ink); background: var(--surface-2); }
+
+/* jump targets clear the sticky top bar and filter row */
+.sec, .kpis, .route { scroll-margin-top: 150px; }
+
+/* section headings */
+.sec { margin: 44px 0 16px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.sec h2 { margin: 0; font-size: 26px; letter-spacing: -0.015em; }
+.sec p { margin: 0; color: var(--ink-2); flex: 1 1 360px; }
+
+/* filter row */
+.filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; position: sticky; top: 64px; z-index: 10; }
+.filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.filters select { min-width: 160px; height: 36px; border-radius: 8px; border: 1px solid var(--hair); background: var(--surface); padding: 0 10px; color: var(--ink); }
+.seg { display: inline-flex; border: 1px solid var(--hair); border-radius: 8px; overflow: hidden; height: 36px; }
+.seg button { border: 0; background: var(--surface); padding: 0 14px; cursor: pointer; font-weight: 600; color: var(--ink-2); }
+.seg button + button { border-left: 1px solid var(--hair); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.filters .as-of { margin-left: auto; font-size: 13px; color: var(--ink-2); text-align: right; }
+
+/* KPI strip: one panel, divided, not a row of cards */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; margin-top: 16px; overflow: hidden; }
+.kpi { padding: 16px 18px; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); margin: 0 -1px -1px 0; }
+.kpi .k-label { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.kpi .k-value { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; margin-top: 4px; }
+.kpi .k-delta { font-size: 13px; font-weight: 600; margin-top: 2px; }
+.delta-good { color: var(--good-ink); }
+.delta-bad { color: var(--bad-ink); }
+.delta-flat { color: var(--ink-2); }
+
+/* panels */
+.grid { display: grid; gap: 16px; margin-top: 16px; }
+.g-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.g-21 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.g-12 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.panel { background: var(--surface); border: 1px solid var(--hair); border-radius: 12px; padding: 18px 20px 14px; min-width: 0; }
+.panel h3 { margin: 0; font-size: 17px; letter-spacing: -0.005em; }
+.panel .sub { margin: 2px 0 12px; font-size: 14px; color: var(--ink-2); }
+.panel.tall { padding-bottom: 18px; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.axis text { font-size: 12px; fill: var(--ink-2); }
+.axis line, .axis path { stroke: var(--axis); }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.crosshair { stroke: var(--ink-2); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); margin: 0 0 8px; padding: 0; list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.legend i.ln { height: 3px; border-radius: 2px; width: 16px; }
+details.data { margin-top: 10px; font-size: 13px; }
+details.data summary { cursor: pointer; color: var(--ink-2); font-weight: 600; }
+details.data .tbl-wrap { max-height: 260px; overflow: auto; margin-top: 8px; }
+
+/* tooltip */
+#tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 13px; line-height: 1.4; padding: 8px 10px; border-radius: 8px; max-width: 260px; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; }
+#tip.show { opacity: 1; transform: none; }
+#tip b { font-weight: 700; }
+#tip .row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+#tip .row i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+#tip .row span.v { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+
+/* tables */
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th, .tbl td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+.tbl th { font-size: 13px; color: var(--ink-2); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+.tbl th.r, .tbl td.r { text-align: right; }
+.tbl th button { all: unset; cursor: pointer; }
+.tbl th button:focus-visible { outline: 2px solid var(--focus); }
+.tbl th[aria-sort="ascending"] button::after { content: " \2191"; }
+.tbl th[aria-sort="descending"] button::after { content: " \2193"; }
+.tbl tbody tr:hover { background: var(--surface-2); }
+.tbl-scroll { overflow-x: auto; }
+.inbar { display: inline-block; height: 8px; border-radius: 4px; background: var(--s1); vertical-align: middle; margin-left: 8px; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 2px 10px 2px 8px; border-radius: 999px; }
+.chip svg { flex: none; }
+.chip.good { background: var(--chip-good); color: var(--good-ink); }
+.chip.warn { background: var(--chip-warn); color: var(--warn-ink); }
+.chip.bad { background: var(--chip-bad); color: var(--bad-ink); }
+
+.btn { border: 1px solid var(--hair); background: var(--surface); border-radius: 8px; padding: 4px 12px; cursor: pointer; font-weight: 700; font-size: 13px; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.btn.primary:hover { opacity: .9; }
+.done { color: var(--good-ink); font-weight: 700; font-size: 13px; }
+
+/* horizontal bars (HTML) */
+.hbars { display: grid; gap: 8px; }
+.hbar { display: grid; grid-template-columns: minmax(110px, 38%) 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+.hbar .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar .track { height: 12px; position: relative; }
+.hbar .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 0 4px 4px 0; background: var(--s1); min-width: 2px; }
+.hbar .val { font-variant-numeric: tabular-nums; color: var(--ink-2); min-width: 56px; text-align: right; }
+
+/* meters (targets) */
+.meters { display: grid; gap: 18px; }
+.meter .m-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.meter .m-name { font-weight: 700; }
+.meter .m-val { font-size: 22px; font-weight: 800; }
+.meter .m-bar { height: 12px; background: var(--surface-2); border: 1px solid var(--hair); border-radius: 999px; margin-top: 6px; position: relative; overflow: hidden; }
+.meter .m-fill { position: absolute; inset: 0 auto 0 0; background: var(--s1); border-radius: 999px; }
+.meter .m-note { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+
+/* segmented 100% bar */
+.segbar { display: flex; gap: 2px; height: 40px; border-radius: 6px; overflow: hidden; }
+.segbar div { display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; min-width: 2px; }
+
+/* funnel */
+.funnel { display: grid; gap: 6px; }
+.f-row { display: grid; grid-template-columns: 132px minmax(60px, 1fr) 64px 92px; gap: 10px; align-items: center; font-size: 14px; }
+.f-head { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.f-track { display: block; width: 100%; }
+.f-bar { display: block; height: 26px; border-radius: 0 4px 4px 0; background: var(--s1); }
+.f-val { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* impact: before / after */
+.impact { background: var(--surface); border: 1px solid var(--hair); border-radius: 14px; overflow: hidden; margin-top: 16px; }
+.impact-row { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr); border-top: 1px solid var(--hair); }
+.impact-row:first-child { border-top: 0; }
+.impact-row > div { padding: 16px 20px; }
+.impact-row .what { font-weight: 700; }
+.impact-row .before { color: var(--ink-2); border-left: 1px solid var(--hair); }
+.impact-row .after { border-left: 1px solid var(--hair); background: var(--surface-2); }
+.impact-head > div { font-size: 13px; font-weight: 700; color: var(--ink-2); padding-top: 12px; padding-bottom: 12px; }
+.impact-row .big { display: block; font-size: 22px; font-weight: 800; color: var(--ink); letter-spacing: -0.01em; }
+.impact-row .before .big { color: var(--ink-2); }
+.note { font-size: 13px; color: var(--ink-2); margin-top: 10px; }
+
+footer.foot { margin: 56px 0 0; border-top: 1px solid var(--hair); background: var(--surface); }
+footer.foot .wrap { padding-top: 24px; padding-bottom: 32px; display: grid; grid-template-columns: 2fr 1fr; gap: 24px; font-size: 14px; color: var(--ink-2); }
+footer.foot strong { color: var(--ink); }
+
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 12px); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 14px; opacity: 0; transition: opacity .15s, transform .15s; z-index: 60; pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; gap: 24px; padding-top: 32px; }
+  .g-2, .g-21, .g-12 { grid-template-columns: 1fr; }
+  .route-detail { grid-template-columns: 1fr; gap: 6px; }
+  .impact-row { grid-template-columns: 1fr; }
+  .impact-row .before, .impact-row .after { border-left: 0; border-top: 1px solid var(--hair); }
+  .impact-head { display: none; }
+  footer.foot .wrap { grid-template-columns: 1fr; }
+  .filters { position: static; }
+  .sec, .kpis, .route { scroll-margin-top: 70px; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px; }
+  .topbar .wrap { gap: 10px; }
+  .nav { margin-left: 0; gap: 0; }
+  .nav a { padding: 6px 7px; font-size: 14px; }
+  .theme-btn { padding: 0 9px; }
+  .theme-btn .long { display: none; }
+  .f-row { grid-template-columns: 96px minmax(40px, 1fr) 54px 54px; gap: 6px; font-size: 13px; }
+  .sample-pill { display: none; }
+  .brand span { display: none; }
+  .filters .as-of { margin-left: 0; text-align: left; }
+}
+@media (max-width: 400px) {
+  .nav a:first-child { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+@media print {
+  .topbar, .filters, .theme-btn { position: static; }
+}
+</style>
+</head>
+<body class="ops">
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="Overview">
+      <svg width="30" height="18" viewBox="0 0 30 18" aria-hidden="true"><path d="M3 9h24" stroke="var(--ops)" stroke-width="4" stroke-linecap="round"/><circle cx="5" cy="9" r="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="2.4"/><circle cx="25" cy="9" r="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="2.4"/></svg>
+      <span>Last-mile analytics</span>
+    </a>
+    <nav class="nav" aria-label="Dashboards">
+      <a href="../index.html">Overview</a>
+      <a href="../sales/">Sales</a>
+      <a href="./" aria-current="page">Operations</a>
+    </nav>
+    <div class="spacer"></div>
+    <span class="sample-pill">Sample data only</span>
+    <button class="theme-btn" id="themeBtn" type="button">Dark mode</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1>Every hub's day on one screen, and the parcels to fix first</h1>
+      <p class="lede">Hub leads, regional managers and the operations head all read the same numbers, built from the same rules. Each person sees only their own hubs, and the morning starts with a list of late parcels instead of a meeting about whose spreadsheet is right.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>Used by</dt><dd>Hub leads, regional managers, the operations head</dd></div>
+      <div><dt>Refreshed</dt><dd>Three times a day: morning, midday and evening</dd></div>
+      <div><dt>Access</dt><dd>Each login reads only its own hubs or region</dd></div>
+      <div><dt>This demo</dt><dd>18 made-up hubs. Every number is generated in your browser.</dd></div>
+    </dl>
+  </section>
+
+  <section class="route" id="how" aria-labelledby="howTitle">
+    <h2 id="howTitle">How it works</h2>
+    <p>From a parcel scan in a hub to a fixed problem at the next refresh. Select a stop to see what happens there.</p>
+    <div class="route-track"></div>
+    <div class="route-detail" aria-live="polite"></div>
+  </section>
+
+  <div class="filters" role="region" aria-label="Filters">
+    <div>
+      <span style="display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:4px" id="perLabel">Period</span>
+      <div class="seg" id="fPer" role="group" aria-labelledby="perLabel">
+        <button type="button" data-l="1" aria-pressed="false">Yesterday</button>
+        <button type="button" data-l="7" aria-pressed="true">Last 7 days</button>
+        <button type="button" data-l="30" aria-pressed="false">Last 30 days</button>
+      </div>
+    </div>
+    <label>Hub group <select id="fGroup"></select></label>
+    <label>Hub <select id="fHub"></select></label>
+    <div class="as-of" id="asOf"></div>
+  </div>
+  <div class="kpis" id="kpis" aria-live="polite"></div>
+  <p class="note" id="kpiNote"></p>
+
+  <div class="sec" id="pulse-sec">
+    <h2>Volume and speed</h2>
+    <p>Parcels are counted on the day they are sorted. Each period is compared with the one before at the same point in time, so a fresh day is never judged against a finished one.</p>
+  </div>
+  <div class="grid g-2">
+    <div class="panel">
+      <h3>Parcels by outcome</h3>
+      <p class="sub" id="volSub"></p>
+      <div id="vol"></div>
+    </div>
+    <div class="panel">
+      <h3>Speed</h3>
+      <p class="sub" id="spdSub"></p>
+      <div id="spd"></div>
+    </div>
+  </div>
+  <div class="grid g-2">
+    <div class="panel">
+      <h3>Time from sort to delivery</h3>
+      <p class="sub">Delivered parcels in the period</p>
+      <div id="speedBar"></div>
+    </div>
+    <div class="panel">
+      <h3>Pickup funnel</h3>
+      <p class="sub">Parcels merchants asked us to collect, step by step</p>
+      <div id="funnel"></div>
+    </div>
+  </div>
+
+  <div class="sec" id="act-sec">
+    <h2>Act now</h2>
+    <p>Open parcels past their time limit, by hub and by where they are stuck. Hub leads start the day here and send the list to the people who can move each parcel.</p>
+  </div>
+  <div class="panel">
+    <h3>Late parcels by hub</h3>
+    <p class="sub" id="actSub"></p>
+    <div id="actTable"></div>
+  </div>
+
+  <div class="sec" id="score-sec">
+    <h2>Hub scorecard</h2>
+    <p>One row per hub. Select a hub name to filter the whole page to it.</p>
+  </div>
+  <div class="panel"><div id="scorecard"></div></div>
+
+  <div class="sec">
+    <h2>Riders and wrong-zone parcels</h2>
+    <p>Two causes of slow delivery that hub leads can do something about.</p>
+  </div>
+  <div class="grid g-2">
+    <div class="panel">
+      <h3>Rider productivity</h3>
+      <p class="sub" id="riderSub"></p>
+      <div id="riders"></div>
+    </div>
+    <div class="panel">
+      <h3>Wrong-zone transfers by cause</h3>
+      <p class="sub" id="zoneSub"></p>
+      <div id="zones"></div>
+      <p class="note">Each move is counted once. The first move gets the cause the hub chose; a parcel moved again is a routing error by the hub that sent it.</p>
+    </div>
+  </div>
+
+  <div class="sec" id="impact">
+    <h2>What changed for the teams</h2>
+    <p>The dashboard replaced daily spreadsheets and emailed reports. These are the parts of the job it changed.</p>
+  </div>
+  <div class="impact" id="impactTbl"></div>
+  <p class="note" id="impactNote"></p>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <strong>About this demo.</strong> A public copy of an internal operations dashboard from a last-mile delivery business. The layout, rules and workflow follow the real tool. Every hub, rider and number on this page is generated by a seeded random generator when the page loads, so nothing here is company data.
+    </div>
+    <div>
+      Plain HTML, CSS and JavaScript in one file. No libraries, no tracking, no server.
+      <br><a href="../sales/">Open the sales dashboard</a>
+    </div>
+  </div>
+</footer>
+<script>
+/* Small chart + UI kit shared by both demo dashboards. No libraries. */
+const K = (() => {
+  /* ---------- seeded random numbers: same "data" on every visit ---------- */
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function normal(r) {
+    let u = 0, v = 0;
+    while (!u) u = r();
+    while (!v) v = r();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function poisson(r, lam) {
+    if (lam <= 0) return 0;
+    if (lam < 30) {
+      const L = Math.exp(-lam); let k = 0, p = 1;
+      do { k++; p *= r(); } while (p > L);
+      return k - 1;
+    }
+    return Math.max(0, Math.round(lam + Math.sqrt(lam) * normal(r)));
+  }
+  const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const sum = (a) => a.reduce((s, v) => s + v, 0);
+
+  /* ---------- formatting ---------- */
+  const nf = new Intl.NumberFormat("en-US");
+  const int = (v) => nf.format(Math.round(v));
+  const short = (v) => {
+    const a = Math.abs(v);
+    if (a >= 1e6) return (v / 1e6).toFixed(2).replace(/\.?0+$/, "") + "M";
+    if (a >= 1e4) return (v / 1e3).toFixed(1).replace(/\.0$/, "") + "k";
+    return int(v);
+  };
+  const money = (v) => (v < 0 ? "-$" : "$") + short(Math.abs(v));
+  const pct = (v, d = 1) => (v * 100).toFixed(d) + "%";
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ---------- dates (data always ends "yesterday" for the visitor) ---------- */
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const fmtDay = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const fmtMonth = (d) => d.toLocaleDateString("en-GB", { month: "short" });
+  const fmtLong = (d) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+  /* ---------- DOM helpers ---------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function s(tag, attrs = {}, parent) {
+    const n = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) {
+      if (k === "text") n.textContent = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    }
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function h(html) {
+    const t = document.createElement("template");
+    t.innerHTML = html.trim();
+    return t.content.firstElementChild;
+  }
+
+  /* ---------- tooltip ---------- */
+  let tipEl;
+  function tip() {
+    if (!tipEl) { tipEl = document.createElement("div"); tipEl.id = "tip"; tipEl.setAttribute("role", "status"); document.body.appendChild(tipEl); }
+    return tipEl;
+  }
+  function showTip(html, x, y) {
+    const t = tip();
+    t.innerHTML = html;
+    t.classList.add("show");
+    const w = t.offsetWidth, hh = t.offsetHeight;
+    let left = x + 14, top = y - hh - 12;
+    if (left + w > window.innerWidth - 8) left = x - w - 14;
+    if (top < 8) top = y + 16;
+    t.style.left = Math.max(8, left) + "px";
+    t.style.top = top + "px";
+  }
+  function hideTip() { if (tipEl) tipEl.classList.remove("show"); }
+  const tipRow = (color, name, val) =>
+    `<div class="row"><i style="background:${color}"></i>${esc(name)}<span class="v">${esc(val)}</span></div>`;
+  function anchorTip(el, html) {
+    const r = el.getBoundingClientRect();
+    showTip(html, r.left + r.width / 2, r.top);
+  }
+
+  /* ---------- legend + "show the numbers" table ---------- */
+  function legend(items) {
+    const ul = document.createElement("ul");
+    ul.className = "legend";
+    ul.innerHTML = items.map((it) => `<li><i class="${it.line ? "ln" : ""}" style="background:${it.color}"></i>${esc(it.name)}</li>`).join("");
+    return ul;
+  }
+  function dataDetails(headers, rows) {
+    const d = document.createElement("details");
+    d.className = "data";
+    d.innerHTML = `<summary>Show the numbers</summary><div class="tbl-wrap"><table class="tbl"><thead><tr>${headers
+      .map((x, i) => `<th class="${i ? "r" : ""}">${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows
+      .map((r) => `<tr>${r.map((c, i) => `<td class="${i ? "r" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    return d;
+  }
+
+  /* ---------- scales ---------- */
+  function niceTicks(lo, hi, n = 4) {
+    if (hi === lo) hi = lo + 1;
+    const raw = (hi - lo) / n;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((st) => st >= raw) || raw;
+    const start = Math.floor(lo / step) * step;
+    const out = [];
+    for (let v = start; v <= hi + step * 0.001; v += step) out.push(+v.toFixed(10));
+    if (out[out.length - 1] < hi) out.push(out[out.length - 1] + step);
+    return out;
+  }
+  function yAxis(g, ticks, y, m, W, fmt) {
+    const ax = s("g", { class: "axis" }, g);
+    ticks.forEach((t) => {
+      s("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: "gridline" }, g);
+      s("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end", text: fmt(t) }, ax);
+    });
+    return ax;
+  }
+  function xLabels(g, labels, x, yPos, every) {
+    const ax = s("g", { class: "axis" }, g);
+    labels.forEach((l, i) => {
+      if (i % every !== 0 && i !== labels.length - 1) return;
+      if (i !== labels.length - 1 && labels.length - 1 - i < every * 0.6) return;
+      s("text", { x: x(i), y: yPos, "text-anchor": "middle", text: l }, ax);
+    });
+  }
+
+  /* ---------- line chart with crosshair ---------- */
+  function lineChart(root, o) {
+    const { labels, series, yFmt = int, height = 240, tipLabels = labels } = o;
+    root.innerHTML = "";
+    if (series.length > 1) root.appendChild(legend(series.map((sr) => ({ name: sr.name, color: `var(${sr.color})`, line: true }))));
+    const box = document.createElement("div"); box.className = "chart"; root.appendChild(box);
+    const W = Math.max(280, box.clientWidth || root.clientWidth || 600), H = height;
+    const m = { t: 12, r: o.endLabels ? 74 : 16, b: 28, l: 52 };
+    const all = series.flatMap((sr) => sr.values).filter((v) => v != null);
+    const ticks = niceTicks(o.yMin != null ? o.yMin : Math.min(0, ...all), o.yMax != null ? o.yMax : Math.max(...all));
+    const lo = ticks[0], hi = ticks[ticks.length - 1];
+    const n = labels.length;
+    const x = (i) => m.l + (n <= 1 ? (W - m.l - m.r) / 2 : (i * (W - m.l - m.r)) / (n - 1));
+    const y = (v) => m.t + (H - m.t - m.b) - ((v - lo) / (hi - lo)) * (H - m.t - m.b);
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": o.aria || "Line chart" }, box);
+    yAxis(svg, ticks, y, m, W, yFmt);
+    s("line", { x1: m.l, x2: W - m.r, y1: y(lo), y2: y(lo), stroke: "var(--axis)" }, svg);
+    xLabels(svg, labels, x, H - 8, o.xEvery || Math.ceil(n / 7));
+    if (o.ref != null) {
+      s("line", { x1: m.l, x2: W - m.r, y1: y(o.ref.value), y2: y(o.ref.value), stroke: "var(--ink-2)", "stroke-width": 1 }, svg);
+      s("text", { x: W - m.r, y: y(o.ref.value) - 6, "text-anchor": "end", class: "axis", style: "font-size:12px;fill:var(--ink-2)", text: o.ref.label }, svg);
+    }
+    const ends = [];
+    series.forEach((sr) => {
+      let d = "";
+      sr.values.forEach((v, i) => { if (v == null) return; d += (d ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); });
+      s("path", { d, fill: "none", style: `stroke:var(${sr.color})`, "stroke-width": sr.width || 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+      const li = sr.values.length - 1;
+      if (o.endLabels && sr.values[li] != null) {
+        s("circle", { cx: x(li), cy: y(sr.values[li]), r: 4, style: `fill:var(${sr.color});stroke:var(--surface)`, "stroke-width": 2 }, svg);
+        ends.push({ y: y(sr.values[li]) + 4, text: yFmt(sr.values[li]), x: x(li) + 8 });
+      }
+    });
+    // keep end labels at least 15px apart so they never collide
+    ends.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+    ends.forEach((e) => s("text", { x: e.x, y: e.y, style: "font-size:12px;font-weight:700;fill:var(--ink)", text: e.text }, svg));
+    // hover layer
+    const cross = s("line", { y1: m.t, y2: H - m.b, class: "crosshair", visibility: "hidden" }, svg);
+    const dots = series.map((sr) => s("circle", { r: 4.5, style: `fill:var(${sr.color});stroke:var(--surface)`, "stroke-width": 2, visibility: "hidden" }, svg));
+    const hit = s("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", tabindex: 0, "aria-label": "Chart values: use left and right arrow keys" }, svg);
+    let cur = -1;
+    const show = (i, cx, cy) => {
+      cur = i;
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+      series.forEach((sr, k) => {
+        const v = sr.values[i];
+        if (v == null) { dots[k].setAttribute("visibility", "hidden"); return; }
+        dots[k].setAttribute("cx", x(i)); dots[k].setAttribute("cy", y(v)); dots[k].setAttribute("visibility", "visible");
+      });
+      const html = `<b>${esc(tipLabels[i])}</b>` + series.map((sr) => tipRow(`var(${sr.color})`, sr.name, sr.values[i] == null ? "–" : yFmt(sr.values[i]))).join("");
+      if (cx == null) { const r = svg.getBoundingClientRect(); cx = r.left + (x(i) / W) * r.width; cy = r.top + m.t; }
+      showTip(html, cx, cy);
+    };
+    const hide = () => { cross.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); hideTip(); };
+    hit.addEventListener("mousemove", (e) => {
+      const r = svg.getBoundingClientRect();
+      const px = ((e.clientX - r.left) / r.width) * W;
+      const i = clamp(Math.round(((px - m.l) / (W - m.l - m.r)) * (n - 1)), 0, n - 1);
+      show(i, e.clientX, e.clientY);
+    });
+    hit.addEventListener("mouseleave", hide);
+    hit.addEventListener("blur", hide);
+    hit.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        show(clamp((cur < 0 ? n - 1 : cur) + (e.key === "ArrowRight" ? 1 : -1), 0, n - 1));
+      } else if (e.key === "Escape") hide();
+    });
+    if (o.table !== false) root.appendChild(dataDetails(["Period", ...series.map((sr) => sr.name)], labels.map((l, i) => [tipLabels[i], ...series.map((sr) => (sr.values[i] == null ? "–" : yFmt(sr.values[i])))])));
+  }
+
+  /* ---------- stacked (or single) vertical bars ---------- */
+  function topRound(x, y, w, hh, r) {
+    r = Math.min(r, w / 2, hh);
+    return `M${x},${y + hh}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + hh}Z`;
+  }
+  function barChart(root, o) {
+    const { labels, series, yFmt = int, height = 240, tipLabels = labels } = o;
+    root.innerHTML = "";
+    if (series.length > 1) root.appendChild(legend(series.map((sr) => ({ name: sr.name, color: `var(${sr.color})` }))));
+    const box = document.createElement("div"); box.className = "chart"; root.appendChild(box);
+    const W = Math.max(280, box.clientWidth || root.clientWidth || 600), H = height;
+    const m = { t: 12, r: 12, b: 28, l: 52 };
+    const n = labels.length;
+    const totals = labels.map((_, i) => sum(series.map((sr) => sr.values[i] || 0)));
+    const ticks = niceTicks(0, Math.max(...totals, 1));
+    const hi = ticks[ticks.length - 1];
+    const band = (W - m.l - m.r) / n;
+    const bw = Math.max(2, Math.min(44, band - Math.max(2, band * 0.28)));
+    const x = (i) => m.l + i * band + band / 2;
+    const y = (v) => m.t + (H - m.t - m.b) - (v / hi) * (H - m.t - m.b);
+    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": o.aria || "Bar chart" }, box);
+    yAxis(svg, ticks, y, m, W, yFmt);
+    xLabels(svg, labels, x, H - 8, o.xEvery || Math.ceil(n / 8));
+    const cols = [];
+    labels.forEach((_, i) => {
+      // stack every segment in order; draw only those at least 3px tall (room for the 2px gap), so a near-zero
+      // top segment never steals the rounded end from the bar below it
+      let acc = 0;
+      const g = s("g", {}, svg);
+      const segs = series.map((sr, k) => {
+        const v = sr.values[i] || 0, y0 = y(acc), y1 = y(acc + v);
+        acc += v;
+        return { k, y0, y1 };
+      }).filter((d) => d.y0 - d.y1 >= 3);
+      segs.forEach((d, j) => {
+        const hh = d.y0 - d.y1 - (j > 0 ? 2 : 0);
+        if (hh <= 0) return;
+        const bx = x(i) - bw / 2;
+        if (j === segs.length - 1) s("path", { d: topRound(bx, d.y1, bw, hh, 4), style: `fill:var(${series[d.k].color})` }, g);
+        else s("rect", { x: bx, y: d.y1, width: bw, height: hh, style: `fill:var(${series[d.k].color})` }, g);
+      });
+      cols.push(g);
+    });
+    s("line", { x1: m.l, x2: W - m.r, y1: y(0), y2: y(0), stroke: "var(--axis)" }, svg);
+    if (o.marker) {
+      const mx = m.l + o.marker.pos * band;
+      s("line", { x1: mx, x2: mx, y1: m.t, y2: H - m.b, stroke: "var(--ink)", "stroke-width": 1.5 }, svg);
+      s("text", { x: mx + 6, y: m.t + 12, style: "font-size:12px;font-weight:700;fill:var(--ink)", text: o.marker.label }, svg);
+    }
+    const tipFor = (i) => `<b>${esc(tipLabels[i])}</b>` + series.map((sr) => tipRow(`var(${sr.color})`, sr.name, yFmt(sr.values[i] || 0))).join("") +
+      (series.length > 1 ? `<div class="row">Total<span class="v">${esc(yFmt(totals[i]))}</span></div>` : "") + (o.extraTip ? o.extraTip(i) : "");
+    labels.forEach((_, i) => {
+      const hit = s("rect", { x: m.l + i * band, y: m.t, width: band, height: H - m.t - m.b, fill: "transparent", tabindex: i === 0 ? 0 : -1 }, svg);
+      const on = () => { cols.forEach((c, j) => c.setAttribute("opacity", j === i ? 1 : 0.45)); };
+      const off = () => { cols.forEach((c) => c.setAttribute("opacity", 1)); hideTip(); };
+      hit.addEventListener("mousemove", (e) => { on(); showTip(tipFor(i), e.clientX, e.clientY); });
+      hit.addEventListener("mouseleave", off);
+      hit.addEventListener("focus", () => { on(); anchorTip(hit, tipFor(i)); });
+      hit.addEventListener("blur", off);
+      hit.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        e.preventDefault();
+        const hits = svg.querySelectorAll("rect[tabindex]");
+        const nx = hits[clamp(i + (e.key === "ArrowRight" ? 1 : -1), 0, n - 1)];
+        hit.setAttribute("tabindex", -1); nx.setAttribute("tabindex", 0); nx.focus();
+      });
+    });
+    if (o.table !== false) root.appendChild(dataDetails(["Period", ...series.map((sr) => sr.name), ...(series.length > 1 ? ["Total"] : [])],
+      labels.map((l, i) => [tipLabels[i], ...series.map((sr) => yFmt(sr.values[i] || 0)), ...(series.length > 1 ? [yFmt(totals[i])] : [])])));
+  }
+
+  /* ---------- horizontal bars (HTML) ---------- */
+  function hbars(root, rows, o = {}) {
+    const fmt = o.fmt || int;
+    const max = o.max || Math.max(...rows.map((r) => Math.abs(r.value)), 1);
+    root.innerHTML = `<div class="hbars">${rows.map((r) => `
+      <div class="hbar" title="${esc(r.label)}: ${esc(fmt(r.value))}">
+        <span class="lab">${esc(r.label)}</span>
+        <span class="track"><span class="fill" style="width:${(Math.abs(r.value) / max) * 100}%;background:var(${r.color || "--s1"})"></span></span>
+        <span class="val">${esc(r.valText || fmt(r.value))}</span>
+      </div>`).join("")}</div>`;
+  }
+
+  /* ---------- 100% segmented bar ---------- */
+  function segBar(root, segs, o = {}) {
+    const total = sum(segs.map((d) => d.value)) || 1;
+    root.innerHTML = "";
+    root.appendChild(legend(segs.map((d) => ({ name: d.name, color: `var(${d.color})` }))));
+    const bar = document.createElement("div"); bar.className = "segbar"; root.appendChild(bar);
+    segs.forEach((d) => {
+      const share = d.value / total;
+      const el = document.createElement("div");
+      el.style.flex = `${share} 0 0`;
+      el.style.background = `var(${d.color})`;
+      el.style.color = `var(${d.color}-ink)`;
+      if (share >= 0.07) el.textContent = pct(share, 0);
+      el.tabIndex = 0;
+      const html = `<b>${esc(d.name)}</b>${tipRow(`var(${d.color})`, "Share", pct(share))}${tipRow(`var(${d.color})`, o.unit || "Parcels", int(d.value))}`;
+      el.addEventListener("mousemove", (e) => showTip(html, e.clientX, e.clientY));
+      el.addEventListener("mouseleave", hideTip);
+      el.addEventListener("focus", () => anchorTip(el, html));
+      el.addEventListener("blur", hideTip);
+      bar.appendChild(el);
+    });
+    root.appendChild(dataDetails([o.first || "Bucket", o.unit || "Parcels", "Share"], segs.map((d) => [d.name, int(d.value), pct(d.value / total)])));
+  }
+
+  /* ---------- funnel ---------- */
+  function funnel(root, steps) {
+    const max = steps[0].value || 1;
+    root.innerHTML = `<div class="funnel"><div class="f-row f-head"><span></span><span></span><span class="f-val">Parcels</span><span class="f-val">Of step before</span></div>${steps.map((st, i) => `
+      <div class="f-row"><span>${esc(st.name)}</span><div class="f-track"><div class="f-bar" style="width:${(st.value / max) * 100}%;background:var(${st.color || "--s1"})"></div></div><span class="f-val">${int(st.value)}</span><span class="f-val muted">${i ? pct(st.value / (steps[i - 1].value || 1)) : ""}</span></div>`).join("")}</div>`;
+  }
+
+  /* ---------- sortable table ---------- */
+  function table(root, o) {
+    const st = root._sort || (root._sort = { key: o.sortKey, dir: o.sortDir || "desc" });
+    const rows = [...o.rows].sort((a, b) => {
+      const av = a[st.key], bv = b[st.key];
+      const c = typeof av === "string" ? av.localeCompare(bv) : av - bv;
+      return st.dir === "asc" ? c : -c;
+    });
+    const shown = o.limit ? rows.slice(0, o.limit) : rows;
+    root.innerHTML = `<div class="tbl-scroll"><table class="tbl"><thead><tr>${o.columns.map((c) => `
+      <th class="${c.align === "r" ? "r" : ""}" ${c.key === st.key ? `aria-sort="${st.dir === "asc" ? "ascending" : "descending"}"` : ""}>
+        ${c.nosort ? esc(c.label) : `<button data-k="${c.key}">${esc(c.label)}</button>`}</th>`).join("")}</tr></thead>
+      <tbody>${shown.map((r, i) => `<tr data-i="${i}">${o.columns.map((c) => `<td class="${c.align === "r" ? "r" : ""}">${c.render ? c.render(r) : esc(c.fmt ? c.fmt(r[c.key]) : r[c.key])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    root.querySelectorAll("th button").forEach((b) => b.addEventListener("click", () => {
+      const k = b.dataset.k;
+      if (st.key === k) st.dir = st.dir === "asc" ? "desc" : "asc"; else { st.key = k; st.dir = typeof o.rows[0]?.[k] === "string" ? "asc" : "desc"; }
+      table(root, o);
+      root.querySelector(`th button[data-k="${k}"]`)?.focus();
+    }));
+    if (o.onRender) o.onRender(root, shown);
+  }
+
+  /* ---------- status chip (icon + label, never color alone) ---------- */
+  const ICON = {
+    good: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    warn: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5l4.8 8.5H1.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 5v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    bad: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 3.4v3M6 8.4v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  };
+  const chip = (kind, label) => `<span class="chip ${kind}">${ICON[kind]}${esc(label)}</span>`;
+
+  /* ---------- delta text ---------- */
+  function delta(cur, prev, { goodWhenUp = true, mode = "rel", label = "vs previous" } = {}) {
+    if (prev == null || !isFinite(prev) || (mode === "rel" && prev === 0)) return `<span class="delta-flat">no earlier data</span>`;
+    const d = mode === "rel" ? cur / prev - 1 : cur - prev;
+    const txt = mode === "rel" ? (d >= 0 ? "+" : "") + (d * 100).toFixed(1) + "%" : (d >= 0 ? "+" : "") + (d * 100).toFixed(1) + " pts";
+    const flat = Math.abs(d) < 0.0005;
+    if (flat) return `<span class="delta-flat">No change ${esc(label)}</span>`;
+    const cls = (d > 0) === goodWhenUp ? "delta-good" : "delta-bad";
+    const arrow = d > 0 ? "▲ " : "▼ ";
+    return `<span class="${cls}">${arrow}${txt}</span> <span class="delta-flat">${esc(label)}</span>`;
+  }
+
+  /* ---------- route map: the "how it works" line ---------- */
+  function routeMap(root, stops, onSelect) {
+    const track = root.querySelector(".route-track");
+    const detail = root.querySelector(".route-detail");
+    let sel = 0, animated = false;
+    function render() {
+      track.innerHTML = "";
+      const W = Math.max(880, track.clientWidth), H = 120, padX = 70, yRail = 46;
+      const svg = s("svg", { class: "route-svg", viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": "Process steps" }, track);
+      const xs = stops.map((_, i) => padX + (i * (W - padX * 2)) / (stops.length - 1));
+      s("path", { class: "rail", d: `M${xs[0]},${yRail}H${xs[xs.length - 1]}` }, svg);
+      const parcel = s("rect", { class: "parcel", x: xs[0] - 7, y: yRail - 7, width: 14, height: 14, rx: 3, opacity: 0 }, svg);
+      stops.forEach((st, i) => {
+        const g = s("g", { tabindex: 0, role: "button", "aria-pressed": i === sel ? "true" : "false", "aria-label": `Step ${i + 1}: ${st.name}` }, svg);
+        s("text", { class: "stop-num", x: xs[i], y: yRail - 22, text: String(i + 1) }, g);
+        s("circle", { class: "stop" + (i === sel ? " on" : ""), cx: xs[i], cy: yRail, r: 11 }, g);
+        st.name.split("\n").forEach((line, k) => s("text", { class: "stop-name", x: xs[i], y: yRail + 36 + k * 17, text: line }, g));
+        s("rect", { class: "stop-hit", x: xs[i] - 60, y: 8, width: 120, height: H - 8 }, g);
+        const choose = () => { sel = i; render(); paint(); track.querySelectorAll("g[role=button]")[i].focus(); if (onSelect) onSelect(st, i); };
+        g.addEventListener("click", choose);
+        g.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); }
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); sel = clamp(i + (e.key === "ArrowRight" ? 1 : -1), 0, stops.length - 1); render(); paint(); track.querySelectorAll("g[role=button]")[sel].focus(); }
+        });
+      });
+      // one orchestrated moment: a parcel rides the line once on first load
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!animated && !reduce) {
+        animated = true;
+        const t0 = performance.now(), dur = 2600;
+        parcel.setAttribute("opacity", 1);
+        const step = (t) => {
+          const p = clamp((t - t0) / dur, 0, 1);
+          const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          parcel.setAttribute("x", xs[0] - 7 + e * (xs[xs.length - 1] - xs[0]));
+          if (p < 1) requestAnimationFrame(step); else parcel.setAttribute("opacity", 0);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+    function paint() {
+      const st = stops[sel];
+      detail.innerHTML = `<div><h3>${sel + 1}. ${esc(st.name.replace("\n", " "))}</h3>${st.who ? `<div class="who muted">${esc(st.who)}</div>` : ""}</div><div><p>${esc(st.text)}</p>${st.jump ? `<p style="margin-top:8px"><a href="#${st.jump}">See it in the demo below</a></p>` : ""}</div>`;
+    }
+    render(); paint();
+    return { render };
+  }
+
+  /* ---------- theme ---------- */
+  function initTheme(onChange) {
+    const btn = $("#themeBtn");
+    let saved = null;
+    try { saved = localStorage.getItem("demo-theme"); } catch (e) {}
+    const set = (t) => {
+      document.documentElement.dataset.theme = t;
+      if (btn) { btn.innerHTML = (t === "dark" ? "Light" : "Dark") + '<span class="long"> mode</span>'; btn.setAttribute("aria-label", `Switch to ${t === "dark" ? "light" : "dark"} mode`); }
+    };
+    set(saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    if (btn) btn.addEventListener("click", () => {
+      const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      set(t);
+      try { localStorage.setItem("demo-theme", t); } catch (e) {}
+      if (onChange) onChange(t);
+    });
+  }
+
+  /* ---------- toast ---------- */
+  let toastEl, toastTimer;
+  function toast(msg) {
+    if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "toast"; toastEl.setAttribute("role", "status"); document.body.appendChild(toastEl); }
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  }
+
+  function onResize(fn) {
+    let t, w = window.innerWidth;
+    window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (window.innerWidth !== w) { w = window.innerWidth; fn(); } }, 150); });
+  }
+
+  return { rng, normal, poisson, pick, clamp, sum, int, short, money, pct, esc, today, addDays, fmtDay, fmtMonth, fmtLong, $, h, s,
+    showTip, hideTip, tipRow, legend, dataDetails, lineChart, barChart, hbars, segBar, funnel, table, chip, delta, routeMap, initTheme, toast, onResize };
+})();
+
+/* Operations dashboard demo. All data below is generated; nothing comes from a real system. */
+(() => {
+  /* Edit these to tell your own story. Keep them illustrative unless you are allowed to share real figures. */
+  const IMPACT = [
+    { what: "Morning numbers", before: ["Late morning", "Built by hand from system exports before anyone could use them"], after: ["Before the shift", "Ready when the hubs open, refreshed at midday and in the evening"] },
+    { what: "Definitions", before: ["Several versions", "Each team had its own aging and backlog rule, so meetings started with whose number is right"], after: ["One rule book", "Delivered, return, backlog and aging are defined once in code and used on every page"] },
+    { what: "Who sees what", before: ["Everything, by email", "Full sheets went to everyone and each person filtered for their hub"], after: ["Own hubs only", "The database decides what each login can read"] },
+    { what: "From report to action", before: ["Totals", "The report showed a hub was slow; the lead had to find out which parcels"], after: ["Parcel lists", "Act Now names the late parcels, where they are stuck and who should move them"] },
+    { what: "Analyst time", before: ["~2 hours a day", "Spent rebuilding the same reports"], after: ["Root causes", "Spent on why hubs are slow, such as wrong-zone transfers and rider load"] },
+  ];
+  const IMPACT_NOTE = "Before and after figures are illustrative examples, not measured company results.";
+
+  const R = K.rng(4412);
+  const DAYS = 200, LAST = DAYS - 1, NOW = DAYS; // cohort index LAST = yesterday; NOW = this morning
+  const dateOf = (i) => K.addDays(K.today, i - DAYS);
+  const dow = (i) => [1.08, 1.04, 1.0, 1.02, 1.05, 0.62, 0.92][dateOf(i).getDay() === 0 ? 6 : dateOf(i).getDay() - 1];
+
+  /* ---------- 18 made-up hubs ---------- */
+  const GROUPS = { City: { base: [700, 1300], tau: [0.7, 1.15], D: [0.9, 0.95], limit: 4, prod: [26, 32] },
+    Suburb: { base: [350, 750], tau: [0.85, 1.5], D: [0.88, 0.94], limit: 4, prod: [22, 28] },
+    Outer: { base: [150, 420], tau: [1.25, 2.2], D: [0.84, 0.91], limit: 5, prod: [16, 22] } };
+  const NAMES = [["Riverside", "City"], ["Old Town", "City"], ["Market Street", "City"], ["University", "City"], ["Lakeview", "City"], ["Station Road", "City"],
+    ["Green Park", "Suburb"], ["Hillside", "Suburb"], ["Mill Lane", "Suburb"], ["Airport Road", "Suburb"], ["Bayfront", "Suburb"], ["Orchard", "Suburb"],
+    ["Pine Valley", "Outer"], ["Stonebridge", "Outer"], ["Westfield", "Outer"], ["Clearwater", "Outer"], ["Redhill", "Outer"], ["Northgate", "Outer"]];
+  const between = ([a, b]) => a + R() * (b - a);
+  const CAUSES = ["System routing", "Address changed", "Sorted to the wrong route", "Border area", "Wrong route from previous hub"];
+  const STAGES = ["At hub, not on a run", "On a run, no attempt", "Failed attempt, not retried", "Return waiting to go back"];
+
+  const hubs = NAMES.map(([name, group]) => {
+    const g = GROUPS[group];
+    const D = between(g.D), L = 0.0008 + R() * 0.0022;
+    const h = {
+      name, group, limit: g.limit, D, L, Rr: 1 - D - L, tau: between(g.tau), stuck: 0.008 + R() * 0.022, slow: 4 + R() * 5,
+      base: between(g.base), trend: 0.08 * K.normal(R), fa: 0.9 + R() * 0.07, prod: between(g.prod),
+      pick: [0.9 + R() * 0.08, 0.88 + R() * 0.09, 0.97 + R() * 0.025, 0.98 + R() * 0.018],
+      zone: 0.004 + R() * 0.014, zmix: [0.48, 0.4, 0.07, 0.04, 0.01].map((v) => v * (0.6 + R() * 0.8)),
+      stage: [0.45, 0.25, 0.2, 0.1].map((v) => v * (0.6 + R() * 0.8)),
+    };
+    if (name === "Pine Valley") { h.stuck = 0.05; h.slow = 10; }
+    if (group === "Outer") h.zmix[3] *= 3; // border-area moves happen at the edges
+    return h;
+  });
+  // the story in the sample: Hillside has had a bad week
+  const bad = hubs.find((h) => h.name === "Hillside");
+  hubs.forEach((h) => {
+    h.P = new Float64Array(DAYS); h.T = new Float64Array(DAYS); h.S = new Float64Array(DAYS);
+    for (let d = 0; d < DAYS; d++) {
+      h.P[d] = K.poisson(R, h.base * dow(d) * Math.exp((h.trend * (d - LAST)) / 100) * (1 + 0.05 * K.normal(R)));
+      h.T[d] = h.tau * Math.exp(0.12 * K.normal(R));
+      h.S[d] = h.stuck;
+      if (h === bad && d >= LAST - 9) { h.T[d] *= 2.1; h.S[d] = 0.09; }
+    }
+  });
+
+  /* ---------- parcel state as a function of age ---------- */
+  function cohort(h, d, asOf, acc) {
+    const age = asOf - d;
+    if (age <= 0) return;
+    const P = h.P[d], tau = h.T[d], S = h.S[d];
+    // most parcels close fast (tau); a "stuck" share S closes slowly (h.slow days)
+    const fast = P * (1 - S) * (1 - Math.exp(-age / tau)), slow = P * S * (1 - Math.exp(-age / h.slow));
+    const closed = fast + slow;
+    acc.processed += P;
+    acc.delivered += closed * h.D;
+    acc.returned += closed * h.Rr;
+    acc.lost += closed * h.L;
+    acc.open += P - closed;
+    const e1 = Math.exp(-1 / tau), e2 = Math.exp(-2 / tau), e3 = Math.exp(-3 / tau);
+    const s1 = Math.exp(-1 / h.slow), s2 = Math.exp(-2 / h.slow), s3 = Math.exp(-3 / h.slow);
+    acc.d24 += (P * (1 - S) * (1 - e1) + P * S * (1 - s1)) * h.D;
+    acc.fa24 += P * K.clamp(h.fa - 0.18 * (tau / h.tau - 1), 0.4, 0.99);
+    const df = fast * h.D, ds = slow * h.D;
+    acc.spd[0] += df * (1 - e1) + ds * (1 - s1); acc.spd[1] += df * (e1 - e2) + ds * (s1 - s2);
+    acc.spd[2] += df * (e2 - e3) + ds * (s2 - s3); acc.spd[3] += df * e3 + ds * s3;
+    const req = P / (h.pick[0] * h.pick[1] * h.pick[2] * h.pick[3]);
+    acc.pk[0] += req;
+    let p = req;
+    h.pick.forEach((r, k) => { acc.pk[k + 1] += (p *= r); });
+    acc.zone += P * h.zone * (tau / h.tau);
+    acc.riderDays += (closed * h.D) / h.prod;
+  }
+  const blank = () => ({ processed: 0, delivered: 0, returned: 0, lost: 0, open: 0, d24: 0, fa24: 0, spd: [0, 0, 0, 0], pk: [0, 0, 0, 0, 0], zone: 0, riderDays: 0 });
+  function agg(hs, a, b, asOf) {
+    const acc = blank();
+    hs.forEach((h) => { for (let d = Math.max(0, a); d <= b; d++) cohort(h, d, asOf, acc); });
+    return acc;
+  }
+  function backlog(h, asOf) {
+    let n = 0, oldest = 0;
+    for (let d = 0; d < asOf && d < DAYS; d++) {
+      const age = asOf - d;
+      if (age <= h.limit) continue;
+      const open = h.P[d] * ((1 - h.S[d]) * Math.exp(-age / h.T[d]) + h.S[d] * Math.exp(-age / h.slow));
+      n += open;
+      if (open >= 0.5) oldest = Math.max(oldest, age);
+    }
+    return { n, oldest };
+  }
+
+  /* ---------- filters ---------- */
+  const st = { L: 7, group: "All", hub: "All" };
+  const fGroup = K.$("#fGroup"), fHub = K.$("#fHub");
+  fGroup.innerHTML = `<option value="All">All hubs</option>` + Object.keys(GROUPS).map((g) => `<option value="${g}">${g === "Outer" ? "Outer districts" : g + " hubs"}</option>`).join("");
+  function fillHubs() {
+    const list = hubs.filter((h) => st.group === "All" || h.group === st.group);
+    fHub.innerHTML = `<option value="All">All in group</option>` + list.map((h) => `<option>${h.name}</option>`).join("");
+    if (!list.some((h) => h.name === st.hub)) st.hub = "All";
+    fHub.value = st.hub;
+  }
+  fillHubs();
+  fGroup.addEventListener("change", () => { st.group = fGroup.value; fillHubs(); renderAll(); });
+  fHub.addEventListener("change", () => { st.hub = fHub.value; renderAll(); });
+  const perBtns = K.$("#fPer").querySelectorAll("button");
+  perBtns.forEach((b) => b.addEventListener("click", () => {
+    st.L = +b.dataset.l;
+    perBtns.forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    renderAll();
+  }));
+  const groupHubs = () => hubs.filter((h) => st.group === "All" || h.group === st.group);
+  const scopeHubs = () => groupHubs().filter((h) => st.hub === "All" || h.name === st.hub);
+  const perName = () => (st.L === 1 ? "yesterday" : `the last ${st.L} days`);
+
+  /* ---------- renderers ---------- */
+  function renderKpis(hs) {
+    const L = st.L, a = LAST - L + 1;
+    const c = agg(hs, a, LAST, NOW), p = agg(hs, a - L, a - 1, NOW - L);
+    const bl = K.sum(hs.map((h) => backlog(h, NOW).n)), blp = K.sum(hs.map((h) => backlog(h, NOW - 7).n));
+    const lbl = L === 1 ? "vs the day before" : `vs previous ${L} days`;
+    const share = (x, k) => x[k] / (x.processed || 1);
+    const tiles = [
+      ["Processed", K.short(c.processed), K.delta(c.processed, p.processed, { label: lbl })],
+      ["Delivered so far", K.pct(share(c, "delivered")), K.delta(share(c, "delivered"), share(p, "delivered"), { mode: "abs", label: lbl })],
+      ["Returned", K.pct(share(c, "returned")), K.delta(share(c, "returned"), share(p, "returned"), { mode: "abs", goodWhenUp: false, label: lbl })],
+      ["Still in process", K.pct(share(c, "open")), K.delta(share(c, "open"), share(p, "open"), { mode: "abs", goodWhenUp: false, label: lbl })],
+      ["Delivered within 24h", K.pct(share(c, "d24")), K.delta(share(c, "d24"), share(p, "d24"), { mode: "abs", label: lbl })],
+      ["1st attempt within 24h", K.pct(share(c, "fa24")), K.delta(share(c, "fa24"), share(p, "fa24"), { mode: "abs", label: lbl })],
+      ["Lost or damaged", K.int(c.lost), K.delta(c.lost, p.lost, { goodWhenUp: false, label: lbl })],
+      ["Backlog right now", K.int(bl), K.delta(bl, blp, { goodWhenUp: false, label: "vs a week ago" })],
+    ];
+    K.$("#kpis").innerHTML = tiles.map(([l, v, d]) => `<div class="kpi"><div class="k-label">${l}</div><div class="k-value">${v}</div><div class="k-delta">${d}</div></div>`).join("");
+    K.$("#kpiNote").textContent = `Shares are of parcels processed in ${perName()}. Backlog counts open parcels older than the hub's time limit: 4 days in city and suburb hubs, 5 in outer districts.`;
+    return c;
+  }
+
+  function buckets() {
+    const out = [];
+    if (st.L === 1) {
+      for (let d = LAST - 29; d <= LAST; d++) out.push({ a: d, b: d, label: K.fmtDay(dateOf(d)), tip: K.fmtLong(dateOf(d)) });
+    } else if (st.L === 7) {
+      for (let k = 11; k >= 0; k--) { const b = LAST - k * 7, a = b - 6; out.push({ a, b, label: K.fmtDay(dateOf(a)), tip: `Week of ${K.fmtDay(dateOf(a))} to ${K.fmtDay(dateOf(b))}` }); }
+    } else {
+      const end = dateOf(LAST);
+      for (let k = 5; k >= 0; k--) {
+        const first = new Date(end.getFullYear(), end.getMonth() - k, 1), last = new Date(end.getFullYear(), end.getMonth() - k + 1, 0);
+        const a = Math.max(0, Math.round((first - dateOf(0)) / 864e5)), b = Math.min(LAST, Math.round((last - dateOf(0)) / 864e5));
+        const partial = b === LAST && last > end;
+        out.push({ a, b, label: K.fmtMonth(first) + (partial ? "*" : ""), tip: first.toLocaleDateString("en-GB", { month: "long", year: "numeric" }) + (partial ? " (to date)" : "") });
+      }
+    }
+    return out;
+  }
+  function renderTrends(hs) {
+    const bs = buckets();
+    const rows = bs.map((b) => agg(hs, b.a, b.b, NOW));
+    const unit = st.L === 1 ? "day" : st.L === 7 ? "week" : "month";
+    K.$("#volSub").textContent = `Per ${unit}, as of this morning. Recent ${unit}s still have parcels on the way.`;
+    K.$("#spdSub").textContent = `Share of parcels processed each ${unit}`;
+    K.barChart(K.$("#vol"), {
+      labels: bs.map((b) => b.label), tipLabels: bs.map((b) => b.tip), height: 250, aria: "Parcels by outcome", yFmt: K.short,
+      xEvery: st.L === 1 ? 5 : st.L === 7 ? 2 : 1,
+      series: [
+        { name: "Delivered", values: rows.map((r) => r.delivered), color: "--s1" },
+        { name: "Returned", values: rows.map((r) => r.returned), color: "--s2" },
+        { name: "In process", values: rows.map((r) => r.open), color: "--s3" },
+      ],
+    });
+    K.lineChart(K.$("#spd"), {
+      labels: bs.map((b) => b.label), tipLabels: bs.map((b) => b.tip), height: 250, endLabels: true, yMin: 0, yMax: 1, aria: "Speed",
+      yFmt: (v) => K.pct(v, 0), xEvery: st.L === 1 ? 5 : st.L === 7 ? 2 : 1,
+      series: [
+        { name: "1st attempt within 24h", values: rows.map((r) => r.fa24 / (r.processed || 1)), color: "--s1" },
+        { name: "Delivered within 24h", values: rows.map((r) => r.d24 / (r.processed || 1)), color: "--s2" },
+      ],
+    });
+  }
+
+  function renderSpeed(c) {
+    K.segBar(K.$("#speedBar"), [
+      { name: "Within 24h", value: c.spd[0], color: "--o1" },
+      { name: "24 to 48h", value: c.spd[1], color: "--o2" },
+      { name: "48 to 72h", value: c.spd[2], color: "--o3" },
+      { name: "Over 72h", value: c.spd[3], color: "--o4" },
+    ], { first: "Time to deliver", unit: "Parcels" });
+  }
+
+  function renderFunnel(c) {
+    const names = ["Pickup requested", "Assigned to a rider", "Picked up", "Received at hub", "Sorted"];
+    K.funnel(K.$("#funnel"), names.map((n, i) => ({ name: n, value: c.pk[i] })));
+  }
+
+  function renderAct(hs) {
+    const rows = hs.map((h) => {
+      const b = backlog(h, NOW);
+      const w = h.stage, tw = K.sum(w);
+      const parts = w.map((v) => Math.round((b.n * v) / tw));
+      return { hub: h.name, group: h.group, total: Math.round(b.n), s0: parts[0], s1: parts[1], s2: parts[2], s3: parts[3], oldest: b.oldest, h };
+    }).filter((r) => r.total > 0);
+    const total = K.sum(rows.map((r) => r.total));
+    K.$("#actSub").textContent = `${K.int(total)} late parcels across ${rows.length} hubs this morning. Sending a list marks it as sent for the hub lead.`;
+    K.table(K.$("#actTable"), {
+      rows, sortKey: "total", sortDir: "desc", limit: st.hub === "All" ? 8 : 0,
+      columns: [
+        { key: "hub", label: "Hub", render: (r) => `<strong>${K.esc(r.hub)}</strong>` },
+        { key: "group", label: "Group" },
+        { key: "total", label: "Late parcels", align: "r", fmt: K.int },
+        { key: "s0", label: STAGES[0], align: "r", fmt: K.int },
+        { key: "s1", label: STAGES[1], align: "r", fmt: K.int },
+        { key: "s2", label: STAGES[2], align: "r", fmt: K.int },
+        { key: "s3", label: STAGES[3], align: "r", fmt: K.int },
+        { key: "oldest", label: "Oldest (days)", align: "r", fmt: K.int },
+        { key: "sent", label: "", nosort: true, align: "r", render: (r) => r.h.sent ? `<span class="done">Sent ${r.h.sent}</span>` : `<button class="btn primary" data-send="${K.esc(r.hub)}">Send list</button>` },
+      ],
+      onRender: (root) => root.querySelectorAll("[data-send]").forEach((b) => b.addEventListener("click", () => {
+        const h = hubs.find((x) => x.name === b.dataset.send);
+        h.sent = new Date().toTimeString().slice(0, 5);
+        K.toast(`Late-parcel list sent to the ${h.name} hub lead`);
+        renderAct(scopeHubs());
+      })),
+    });
+  }
+
+  function renderScorecard() {
+    const L = st.L, a = LAST - L + 1;
+    const rows = groupHubs().map((h) => {
+      const c = agg([h], a, LAST, NOW);
+      const week = agg([h], LAST - 6, LAST, NOW).processed / 7;
+      const b = backlog(h, NOW).n;
+      const ratio = b / (week || 1);
+      return { hub: h.name, group: h.group, processed: c.processed, del: c.delivered / c.processed, ret: c.returned / c.processed, d24: c.d24 / c.processed, fa24: c.fa24 / c.processed, backlog: b, ratio };
+    });
+    const status = (r) => r.ratio > 0.2 ? K.chip("bad", "Act now") : r.ratio > 0.08 ? K.chip("warn", "Watch") : K.chip("good", "On track");
+    K.table(K.$("#scorecard"), {
+      rows, sortKey: "ratio", sortDir: "desc",
+      columns: [
+        { key: "hub", label: "Hub", render: (r) => `<button class="btn" data-hub="${K.esc(r.hub)}" aria-label="Filter the page to ${K.esc(r.hub)}">${K.esc(r.hub)}</button>${r.hub === st.hub ? ' <span class="muted">(selected)</span>' : ""}` },
+        { key: "group", label: "Group" },
+        { key: "processed", label: "Processed", align: "r", fmt: K.int },
+        { key: "del", label: "Delivered so far", align: "r", fmt: (v) => K.pct(v) },
+        { key: "ret", label: "Returned", align: "r", fmt: (v) => K.pct(v) },
+        { key: "d24", label: "Delivered in 24h", align: "r", fmt: (v) => K.pct(v) },
+        { key: "fa24", label: "1st attempt in 24h", align: "r", fmt: (v) => K.pct(v) },
+        { key: "backlog", label: "Backlog now", align: "r", fmt: K.int },
+        { key: "ratio", label: "Status", render: status },
+      ],
+      onRender: (root) => root.querySelectorAll("[data-hub]").forEach((b) => b.addEventListener("click", () => {
+        st.hub = st.hub === b.dataset.hub ? "All" : b.dataset.hub;
+        fHub.value = st.hub;
+        renderAll();
+        K.toast(st.hub === "All" ? "Showing every hub in the group" : `Page filtered to ${st.hub}`);
+      })),
+    });
+  }
+
+  function renderRiders(hs, c) {
+    // rider-days, spread around each hub's usual pace (seeded by the selection, so it is stable)
+    const seed = [...(st.L + st.group + st.hub)].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    const r = K.rng(seed);
+    const bins = [0, 0, 0, 0, 0, 0];
+    const vals = [];
+    hs.forEach((h) => {
+      const L = st.L, a = LAST - L + 1;
+      const n = Math.round(agg([h], a, LAST, NOW).riderDays);
+      for (let i = 0; i < n; i++) {
+        const v = K.clamp(h.prod + 7 * K.normal(r), 0, 70);
+        vals.push(v);
+        bins[Math.min(5, Math.floor(v / 10))]++;
+      }
+    });
+    vals.sort((x, y) => x - y);
+    const med = vals.length ? vals[Math.floor(vals.length / 2)] : 0;
+    const util = K.clamp(0.9 + (hs.length ? K.sum(hs.map((h) => h.fa)) / hs.length - 0.935 : 0), 0.8, 0.99);
+    K.$("#riderSub").textContent = `Parcels delivered per rider per working day, ${perName()}. Median ${med.toFixed(0)}. ${K.pct(util, 0)} of riders who checked in were given a run.`;
+    const labels = ["0–9", "10–19", "20–29", "30–39", "40–49", "50+"];
+    K.barChart(K.$("#riders"), {
+      labels, height: 220, xEvery: 1, aria: "Rider productivity",
+      series: [{ name: "Rider-days", values: bins, color: "--s1" }],
+      marker: { pos: med / 10, label: `Median ${med.toFixed(0)}` },
+    });
+  }
+
+  function renderZones(hs) {
+    const L = st.L, a = LAST - L + 1;
+    const tot = [0, 0, 0, 0, 0];
+    let all = 0;
+    hs.forEach((h) => {
+      const z = agg([h], a, LAST, NOW).zone;
+      all += z;
+      const w = K.sum(h.zmix);
+      h.zmix.forEach((v, k) => (tot[k] += (z * v) / w));
+    });
+    K.$("#zoneSub").textContent = `${K.int(all)} parcels moved to another hub in ${perName()}`;
+    K.hbars(K.$("#zones"), CAUSES.map((name, k) => ({ label: name, value: tot[k], valText: `${K.int(tot[k])} (${K.pct(tot[k] / (all || 1), 0)})` })).sort((x, y) => y.value - x.value));
+  }
+
+  function renderImpact() {
+    K.$("#impactTbl").innerHTML = `<div class="impact-row impact-head"><div></div><div>Before the dashboard</div><div>With the dashboard</div></div>` +
+      IMPACT.map((r) => `<div class="impact-row"><div class="what">${K.esc(r.what)}</div><div class="before"><span class="big">${K.esc(r.before[0])}</span>${K.esc(r.before[1])}</div><div class="after"><span class="big">${K.esc(r.after[0])}</span>${K.esc(r.after[1])}</div></div>`).join("");
+    K.$("#impactNote").textContent = IMPACT_NOTE;
+  }
+
+  function renderAll() {
+    const hs = scopeHubs();
+    K.$("#asOf").innerHTML = `Data up to ${K.fmtLong(dateOf(LAST))}<br>Generated in your browser`;
+    const c = renderKpis(hs);
+    renderTrends(hs); renderSpeed(c); renderFunnel(c); renderAct(hs); renderScorecard(); renderRiders(hs, c); renderZones(hs);
+  }
+
+  /* ---------- the process line ---------- */
+  const STOPS = [
+    { name: "Source\nsystems", who: "Read-only replicas", text: "Order management, rider runs, pickup requests and attendance. The jobs read copies of the production databases and never write to them." },
+    { name: "Extract,\n3 times a day", who: "Python and SQL on a scheduler", text: "Scheduled jobs run in the morning, at midday and in the evening. They turn raw parcel events into numbers per hub per day." },
+    { name: "One rule\nbook", who: "Definitions in code", text: "Delivered, returned, in process, backlog and aging are defined once, in code. Every page and every export uses the same rules, so two people never bring two different numbers to a meeting." },
+    { name: "Secure\ndatabase", who: "Cloud Postgres", text: "Results land in a cloud database with row-level security. A hub lead's login can read only that hub; a regional manager reads the region." },
+    { name: "Dashboard", who: "Static web pages", text: "Pulse KPIs, speed, pickups, the hub scorecard, riders and the Act Now list. Static pages load fast on a phone in a busy hub.", jump: "kpis" },
+    { name: "Hub\naction", who: "Hub leads", text: "The morning starts with Act Now: late parcels by where they are stuck. Leads reassign runs, call riders and fix addresses, then send the list on. Try it below.", jump: "act-sec" },
+    { name: "Next\nrefresh", who: "Regional managers", text: "The midday refresh shows whether the backlog moved, so the follow-up call is about facts, not opinions.", jump: "score-sec" },
+  ];
+  const route = K.routeMap(K.$("#how"), STOPS);
+  K.initTheme();
+  renderImpact();
+  renderAll();
+  K.onResize(() => { route.render(); renderAll(); });
+})();
+</script>
+</body>
+</html>
